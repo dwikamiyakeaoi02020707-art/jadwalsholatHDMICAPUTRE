@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Display Masjid Digital v2</title>
+    <style>
+        /* --- CSS STYLING DIPERBAIKI --- */
+        * {
+            box-sizing: border-box; /* Penting agar padding tidak nambah ukuran elemen */
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #000;
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* HEADER (Tinggi Tetap: 100px) */
+        .header {
+            background: linear-gradient(90deg, #0f2027, #203a43, #2c5364);
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 4px solid #ffd700;
+            height: 100px; /* Gunakan pixel pasti untuk kestabilan */
+            flex-shrink: 0; /* Jangan biarkan header mengecil */
+        }
+        .masjid-name {
+            font-size: 2rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: #ffd700;
+            text-shadow: 2px 2px 4px #000;
+        }
+        .date-container {
+            text-align: right;
+            font-size: 1rem;
+            margin-right: 20px;
+        }
+        .clock-big {
+            font-size: 2.2rem;
+            font-weight: bold;
+            font-family: 'Courier New', Courier, monospace;
+            background: #000;
+            padding: 5px 15px;
+            border-radius: 8px;
+            border: 2px solid #333;
+        }
+
+        /* MAIN CONTENT (Isi sisa ruang tengah) */
+        .main-content {
+            flex-grow: 1; /* Mengambil semua sisa ruang vertikal */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #111;
+            position: relative;
+            overflow: hidden;
+            padding: 20px;
+        }
+        
+        /* Area Video Capture */
+        .video-container {
+            width: 100%;
+            height: 100%;
+            max-width: 1280px; /* Batas maksimal agar tidak terlalu lebar di layar ultra-wide */
+            aspect-ratio: 16 / 9; /* Menjaga rasio video standar */
+            background: #000;
+            border: 3px solid #444;
+            box-shadow: 0 0 20px rgba(0,0,0,0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain; /* Pastikan video pas dalam kotak tanpa terpotong/gepeng */
+            z-index: 2;
+        }
+
+        .video-placeholder {
+            position: absolute;
+            color: #777;
+            font-size: 1.2rem;
+            z-index: 1;
+            text-align: center;
+        }
+
+        /* JADWAL SHOLAT BAR (Tinggi Tetap: 140px) */
+        .jadwal-container {
+            display: flex;
+            justify-content: space-evenly; /* Jarak antar elemen lebih merata */
+            align-items: center;
+            background: #082015;
+            padding: 10px 0;
+            border-top: 4px solid #ffd700;
+            height: 140px; /* Tinggi pasti */
+            flex-shrink: 0;
+        }
+
+        .waktu-sholat {
+            background: #000;
+            border: 2px solid #555;
+            border-radius: 10px;
+            width: 16%;
+            height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.6);
+        }
+
+        .waktu-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: #ccc;
+            margin-bottom: 5px;
+        }
+
+        .waktu-jam {
+            font-size: 1.8rem;
+            font-weight: bold;
+            font-family: 'Courier New', Courier, monospace;
+            color: #ffd700;
+        }
+
+        /* RUNNING TEXT (Tinggi Tetap: 40px) */
+        .marquee-container {
+            background: #000;
+            color: #fff;
+            padding: 8px 0;
+            font-size: 1.1rem;
+            white-space: nowrap;
+            overflow: hidden;
+            border-top: 1px solid #333;
+            height: 40px; /* Tinggi pasti */
+            flex-shrink: 0;
+        }
+        .marquee-content {
+            display: inline-block;
+            padding-left: 100%;
+            animation: marquee 25s linear infinite;
+        }
+        @keyframes marquee {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(-100%, 0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="masjid-name">Masjid Nurul Iman (Contoh)</div>
+        <div class="date-container">
+            <div id="date-text">Memuat tanggal...</div>
+            <div id="hijri-text" style="font-size: 0.9rem; color: #aaa;">-- H</div>
+        </div>
+        <div class="clock-big" id="realtime-clock">00:00:00</div>
+    </div>
+
+    <div class="main-content">
+        <div class="video-container">
+            <div class="video-placeholder">Menunggu Sinyal Kamera/HDMI...<br><small>(Pastikan izin kamera di browser aktif)</small></div>
+            <video id="videoFeed" autoplay playsinline muted></video> </div>
+    </div>
+
+    <div class="jadwal-container" id="jadwal-list">
+        <div class="waktu-sholat" id="sholat-subuh">
+            <div class="waktu-title">Subuh</div>
+            <div class="waktu-jam">--:--</div>
+        </div>
+        <div class="waktu-sholat" id="sholat-dzuhur">
+            <div class="waktu-title">Dzuhur</div>
+            <div class="waktu-jam">--:--</div>
+        </div>
+        <div class="waktu-sholat" id="sholat-ashar">
+            <div class="waktu-title">Ashar</div>
+            <div class="waktu-jam">--:--</div>
+        </div>
+        <div class="waktu-sholat" id="sholat-maghrib">
+            <div class="waktu-title">Maghrib</div>
+            <div class="waktu-jam">--:--</div>
+        </div>
+        <div class="waktu-sholat" id="sholat-isya">
+            <div class="waktu-title">Isya</div>
+            <div class="waktu-jam">--:--</div>
+        </div>
+    </div>
+
+    <div class="marquee-container">
+        <div class="marquee-content">
+            Selamat Datang di Masjid Nurul Iman Balikpapan Selatan. Mohon nonaktifkan HP saat sholat berlangsung. Jagalah kebersihan masjid dan luruskan shaf.
+        </div>
+    </div>
+
+    <script>
+        // --- JAVASCRIPT MASIH SAMA, HANYA PERBAIKAN KECIL ---
+        
+        // 1. CLOCK FUNCTION
+        function updateClock() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('id-ID', { hour12: false });
+            const dateString = now.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            
+            document.getElementById('realtime-clock').innerText = timeString;
+            document.getElementById('date-text').innerText = dateString;
+            
+            // Simulasi tanggal Hijriah (Ganti dengan API real jika ada)
+            document.getElementById('hijri-text').innerText = "1 Rajab 1447 H (Simulasi)";
+        }
+        setInterval(updateClock, 1000);
+        updateClock(); // Jalankan sekali di awal
+
+        // 2. VIDEO CAPTURE
+        async function startCamera() {
+            const videoElement = document.getElementById('videoFeed');
+            try {
+                // Meminta akses video dengan preferensi resolusi HD (jika tersedia)
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    } 
+                });
+                videoElement.srcObject = stream;
+                // Sembunyikan placeholder jika video berhasil jalan
+                videoElement.onplaying = () => {
+                    document.querySelector('.video-placeholder').style.display = 'none';
+                };
+            } catch (err) {
+                console.error("Gagal akses kamera:", err);
+                document.querySelector('.video-placeholder').innerHTML = "Gagal Mengakses Kamera.<br>Cek izin browser atau koneksi kabel.";
+            }
+        }
+        startCamera();
+
+        // 3. API JADWAL SHOLAT (SIMULASI OFFLINE DATA DULU)
+        // Saya pastikan bagian ini berjalan agar jadwal muncul.
+        
+        async function getJadwalSholat() {
+            console.log("Memulai fungsi getJadwalSholat...");
+            
+            // URL API Kemenag (Akan error CORS/Token jika langsung dari browser)
+            const API_URL = `https://bimasislam.kemenag.go.id/apiv1/getShalatJadwal`; 
+
+            try {
+                // --- LOGIC API ASLI DIMATIKAN DULU AGAR TIDAK ERROR DI BROWSER ---
+                // throw new Error("Memaksa mode offline untuk demo");
+                
+                // Jika Anda sudah punya backend proxy, uncomment fetch ini dan sesuaikan URL-nya.
+                /*
+                const date = new Date();
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const PROVINSI_ID = '21'; // Kaltim
+                const KOTA_ID = '2102'; // Balikpapan
+                
+                const response = await fetch(API_URL_PROXY_ANDA, { ... });
+                const data = await response.json();
+                renderJadwal(data.jadwal); // Sesuaikan struktur datanya
+                */
+
+               // --- LANGSUNG GUNAKAN DATA DUMMY ---
+               console.log("Menggunakan Data Dummy (Mode Demo)");
+               const dummyData = {
+                    subuh: "04:58",
+                    dzuhur: "12:28",
+                    ashar: "15:49",
+                    maghrib: "18:33",
+                    isya: "19:45"
+                };
+                renderJadwal(dummyData);
+
+            } catch (error) {
+                console.error("Terjadi Error saat fetch jadwal:", error);
+                // Fallback terakhir jika semua gagal
+                renderJadwal({subuh:'Error', dzuhur:'Error', ashar:'Error', maghrib:'Error', isya:'Error'});
+            }
+        }
+
+        function renderJadwal(jadwal) {
+            console.log("Merender jadwal ke layar:", jadwal);
+            // Pastikan elemen ada sebelum diisi
+            if(document.querySelector('#sholat-subuh .waktu-jam')) {
+                document.querySelector('#sholat-subuh .waktu-jam').innerText = jadwal.subuh;
+                document.querySelector('#sholat-dzuhur .waktu-jam').innerText = jadwal.dzuhur;
+                document.querySelector('#sholat-ashar .waktu-jam').innerText = jadwal.ashar;
+                document.querySelector('#sholat-maghrib .waktu-jam').innerText = jadwal.maghrib;
+                document.querySelector('#sholat-isya .waktu-jam').innerText = jadwal.isya;
+            } else {
+                console.error("Elemen HTML jadwal tidak ditemukan!");
+            }
+        }
+
+        // Jalankan saat load
+        getJadwalSholat();
+
+    </script>
+</body>
+</html>
